@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Library Pro — Personal Collection Manager</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="body.css">
+</head>
+<body>
+
+<!-- ═══ SIDEBAR OVERLAY (mobile) ═══════════════════════════ -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+<!-- ═══ HEADER ════════════════════════════════════════════ -->
+<header class="header">
+  <div class="header-left">
+    <button class="btn btn-ghost menu-toggle" id="menuToggle" onclick="toggleSidebar()" aria-label="Open menu">
+      <span class="hamburger"></span>
+      <span class="hamburger"></span>
+      <span class="hamburger"></span>
+    </button>
+    <a href="#" class="logo">
+      <div class="logo-icon">📖</div>
+      <div class="logo-text-wrap">
+        <span class="logo-text">Jide's Library</span>
+        <span class="logo-sub">Pro Collection</span>
+      </div>
+    </a>
+  </div>
+
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="globalSearch" class="search-input" placeholder="Search title, author, genre…" oninput="handleSearch()" autocomplete="off">
+    <kbd class="search-kbd">⌘K</kbd>
+  </div>
+
+  <div class="header-right">
+    <button class="btn btn-primary" onclick="openModal()">
+      <span class="btn-plus">+</span>
+      <span class="btn-label">Add Book</span>
+    </button>
+  </div>
+</header>
+
+<!-- ═══ APP SHELL ══════════════════════════════════════════ -->
+<div class="app-container">
+
+  <!-- ── SIDEBAR ─────────────────────────────────────────── -->
+  <aside class="sidebar" id="sidebar">
+
+    <div class="nav-group">
+      <span class="nav-label">Library</span>
+      <div class="nav-item active" data-filter="all" onclick="updateFilter('all', this)">
+        <span class="nav-icon">📚</span>
+        <span class="nav-text">All Collection</span>
+        <span class="nav-count" id="cnt-all">0</span>
+      </div>
+      <div class="nav-item" data-filter="reading" onclick="updateFilter('reading', this)">
+        <span class="nav-icon">📖</span>
+        <span class="nav-text">Reading Now</span>
+        <span class="nav-count" id="cnt-reading">0</span>
+      </div>
+      <div class="nav-item" data-filter="read" onclick="updateFilter('read', this)">
+        <span class="nav-icon">✅</span>
+        <span class="nav-text">Finished</span>
+        <span class="nav-count" id="cnt-read">0</span>
+      </div>
+      <div class="nav-item" data-filter="want" onclick="updateFilter('want', this)">
+        <span class="nav-icon">🔖</span>
+        <span class="nav-text">Wishlist</span>
+        <span class="nav-count" id="cnt-want">0</span>
+      </div>
+    </div>
+
+    <div class="nav-group">
+      <span class="nav-label">Filter by Rating</span>
+      <div class="nav-item" data-rating="5" onclick="updateRatingFilter(5, this)">
+        <span class="nav-icon">⭐</span>
+        <span class="nav-text">5 Stars Only</span>
+      </div>
+      <div class="nav-item" data-rating="4" onclick="updateRatingFilter(4, this)">
+        <span class="nav-icon">⭐</span>
+        <span class="nav-text">4 Stars &amp; Up</span>
+      </div>
+    </div>
+
+    <div class="nav-group">
+      <span class="nav-label">Genres</span>
+      <div id="dynamicGenres"></div>
+    </div>
+
+    <!-- Sidebar reading progress -->
+    <div class="sidebar-progress">
+      <div class="progress-label">
+        <span>Reading Progress</span>
+        <span id="progressPct">0%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <p class="progress-sub" id="progressSub">0 of 0 books read</p>
+    </div>
+
+  </aside>
+
+  <!-- ── MAIN CONTENT ────────────────────────────────────── -->
+  <main class="main-content">
+
+    <!-- Stats Bar -->
+    <div class="stats-bar">
+      <div class="stat-item">
+        <span class="stat-val accent" id="stat-total">0</span>
+        <span class="stat-lbl">Total Books</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-val emerald" id="stat-read">0</span>
+        <span class="stat-lbl">Completed</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-val amber" id="stat-rating">0.0</span>
+        <span class="stat-lbl">Avg Rating</span>
+      </div>
+      <div class="stat-item last">
+        <span class="stat-val slate" id="stat-wish">0</span>
+        <span class="stat-lbl">Wishlist</span>
+      </div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <h1 class="view-title" id="viewTitle">All Collection</h1>
+        <span class="result-count" id="resultCount"></span>
+      </div>
+      <div class="toolbar-right">
+        <div class="select-wrap">
+          <select id="sortOrder" onchange="render()" class="sort-select">
+            <option value="newest">Recently Added</option>
+            <option value="title">Title A–Z</option>
+            <option value="rating">Highest Rated</option>
+          </select>
+          <span class="select-arrow">▾</span>
+        </div>
+        <div class="view-controls">
+          <button class="view-btn active" id="btnGrid" onclick="setView('grid')" title="Grid view">⊞</button>
+          <button class="view-btn" id="btnList" onclick="setView('list')" title="List view">☰</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Books Container -->
+    <div id="booksGrid" class="books-container books-grid"></div>
+
+  </main>
+</div>
+
+<!-- ═══ ADD / EDIT MODAL ═══════════════════════════════════ -->
+<div class="modal-overlay" id="modalOverlay" onclick="overlayClose(event)">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-header">
+      <div>
+        <h2 id="modalTitle" class="modal-heading">Add New Book</h2>
+        <p class="modal-sub">Fill in the details below to add to your library</p>
+      </div>
+      <button class="modal-close" onclick="closeModal()" aria-label="Close">✕</button>
+    </div>
+
+    <form id="bookForm" onsubmit="handleFormSubmit(event)" novalidate>
+      <div class="modal-body">
+        <div class="form-grid">
+
+          <div class="form-group full-width">
+            <label for="f-title">Book Title <span class="req">*</span></label>
+            <input type="text" id="f-title" required placeholder="e.g. The Shadow of the Wind" autocomplete="off">
+            <span class="field-error" id="titleError">Title is required</span>
+          </div>
+
+          <div class="form-group">
+            <label for="f-author">Author</label>
+            <input type="text" id="f-author" placeholder="e.g. Carlos Ruiz Zafón">
+          </div>
+
+          <div class="form-group">
+            <label for="f-genre">Genre</label>
+            <div class="select-wrap field-select">
+              <select id="f-genre">
+                <option value="Fiction">Fiction</option>
+                <option value="Non-Fiction">Non-Fiction</option>
+                <option value="Sci-Fi">Sci-Fi</option>
+                <option value="Mystery">Mystery</option>
+                <option value="Biography">Biography</option>
+                <option value="History">History</option>
+                <option value="Fantasy">Fantasy</option>
+              </select>
+              <span class="select-arrow">▾</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="f-status">Reading Status</label>
+            <div class="select-wrap field-select">
+              <select id="f-status">
+                <option value="want">Wishlist</option>
+                <option value="reading">Reading Now</option>
+                <option value="read">Finished</option>
+              </select>
+              <span class="select-arrow">▾</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="f-rating">Your Rating</label>
+            <div class="select-wrap field-select">
+              <select id="f-rating">
+                <option value="0">Unrated</option>
+                <option value="1">★ 1 Star</option>
+                <option value="2">★★ 2 Stars</option>
+                <option value="3">★★★ 3 Stars</option>
+                <option value="4">★★★★ 4 Stars</option>
+                <option value="5">★★★★★ 5 Stars</option>
+              </select>
+              <span class="select-arrow">▾</span>
+            </div>
+          </div>
+
+          <div class="form-group full-width">
+            <label for="f-notes">Personal Notes</label>
+            <textarea id="f-notes" rows="3" placeholder="What makes this book special to you?"></textarea>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="saveBtn">Save Book</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ═══ TOAST ══════════════════════════════════════════════ -->
+<div id="toast" class="toast">
+  <span id="toastIcon">✅</span>
+  <span id="toastMsg">Action Successful</span>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
